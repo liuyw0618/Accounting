@@ -205,7 +205,7 @@ edit them.
 | # | Issue | Status |
 |---|---|---|
 | 1 | `README.md` listed *Needs review* in the free demo while the first draft of this spec made it paid. | Resolved by the 2026-12-21 split: date-tolerance needs review is free (F8). |
-| 2 | `README.md` says "AI only helps explain the fuzzy items", which is not the verbatim positioning sentence. | Codex fixes in its PR. |
-| 3 | `README.md` promises a "download link within 24 hours of payment" for a version that is not built yet (see §9). | Codex fixes in its PR. |
+| 2 | `README.md` says "AI only helps explain the fuzzy items", which is not the verbatim positioning sentence. | Codex fixes in [PR #4](https://github.com/liuyw0618/Accounting/pull/4). |
+| 3 | `README.md` promises a "download link within 24 hours of payment" for a version that is not built yet (see §9). | Codex fixes in [PR #4](https://github.com/liuyw0618/Accounting/pull/4). |
 | 4 | `reconcile-demo-free.zip` contains Chinese code comments, column headers, sheet names, and output file name; repository material must be English-only. | The zip will be replaced by the v1 build. |
 | 5 | The demo compares amounts as floating-point numbers and pairs rows greedily by row order. See [matching-rules.md §9](matching-rules.md#9-known-gaps-in-the-current-demo). | Closed by the v1 build if it follows matching-rules.md. |
