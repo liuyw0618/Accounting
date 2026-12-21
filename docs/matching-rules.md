@@ -20,20 +20,22 @@ Every valid input row ends in exactly one of these categories:
 | Category | Tier | Meaning |
 |---|---|---|
 | **Matched** | Free | A bank row and a book row with the same amount and the same date, paired by code. |
-| **Needs review** | Paid | A bank row and a book row with the same amount and nearby dates that are *probably* the same transaction. The user decides. |
+| **Needs review** | Free (date tolerance, §5.2); paid adds description evidence (§5.3) | A bank row and a book row with the same amount and nearby dates that are *probably* the same transaction. The user decides. |
 | **In bank, not in books** | Free | A bank row with no pair. |
 | **In books, not in bank** | Free | A book row with no pair. |
 | **Input issue** | Free | A row that could not be used (see §3). Listed with the reason; never silently dropped. |
 
-In the free core, rows that the paid version would flag as needs review
-are reported in the two difference lists.
+The paid version only **adds** needs-review pairs and annotations. It
+never removes, re-pairs, or relabels a pair the free core makes
+(invariant 8, §8).
 
 ## 2. Processing order
 
 1. Read and validate both files (§3). If any **error** is found, stop
    and report all errors; produce no result workbook.
 2. Exact matching (§4).
-3. Needs-review matching on the remaining rows (§5) — paid only.
+3. Needs-review matching on the remaining rows (§5): date tolerance
+   (free, §5.2), then description evidence (paid, §5.3).
 4. Everything left goes to the difference lists (§6).
 5. Integrity check (§8). If it fails, stop; do not write a result.
 6. Write the output.
@@ -97,7 +99,7 @@ final, and needs-review matching only sees rows left over from step 2.
   (positive = money into the account). The tool does not flip signs. See
   failure mode FM-1 for detection.
 
-### 3.5 Descriptions (used only by needs-review)
+### 3.5 Descriptions (used only by paid description evidence)
 
 For keyword comparison, a description is normalised by: Unicode NFKC,
 upper-casing, then extracting tokens that are either 3+ consecutive
@@ -155,60 +157,81 @@ with the same date and the same amount to the cent can be paired; this
 has no effect on the reconciled balance and is shown in the output for
 the user to see.
 
-## 5. Needs review (paid)
+## 5. Needs review
 
 Runs only on rows not paired in §4. Produces candidate pairs; it never
-produces a "matched" status.
+produces a "matched" status. It has two layers:
 
-### 5.1 Candidate rule
+| Layer | Tier | Uses descriptions? |
+|---|---|---|
+| Date tolerance (§5.2) | Free core | No |
+| Description evidence (§5.3) | Paid | Yes |
+
+### 5.1 Candidate rule (both tiers)
 
 A bank row *b* and a book row *k* are a **candidate** when:
 
 - `amount_cents(b) == amount_cents(k)`, **and**
 - `1 ≤ |date(b) − date(k)| ≤ T` calendar days, where `T` is the date
-  tolerance: default **3**, configurable from 0 to 7. `T = 0` disables
-  needs-review matching.
+  tolerance: default **3**, configurable from 0 to 7 in both tiers.
+  `T = 0` disables needs-review matching.
 
 Calendar days are used, not business days. The offset is reported with
 its sign (`bank date − book date`), because a positive offset (bank
 later) is the usual posting lag and a negative one deserves a closer
 look.
 
-### 5.2 Evidence levels
+Amounts that differ are **never** candidates, in either tier,
+regardless of how close they are or how similar the descriptions are.
 
-Each candidate is labelled with the evidence the code found:
+### 5.2 Date tolerance (free core)
 
-| Level | Condition | Label shown |
-|---|---|---|
-| R1 | Candidate and at least one shared keyword (§3.5) | `same amount, date off by N day(s), shared keyword: X` |
-| R2 | Candidate, no shared keyword, and *b* and *k* are each other's only candidate | `same amount, date off by N day(s), no shared keyword` |
+A candidate (*b*, *k*) becomes a **needs-review pair** when *b* and *k*
+are each other's only candidate: *b* has exactly one candidate, *k*, and
+*k* has exactly one candidate, *b*.
 
-A candidate with no shared keyword and more than one possible partner on
-either side is **not** paired; the rows go to the difference lists, and
-each one's `note` column lists the possible partners' row numbers.
-Reason: without any shared text and with alternatives,
-there is nothing for a human to confirm except a coin toss.
+- Rule label: `needs review: date tolerance`.
+- Descriptions are not read. The pair rests on the amount and the date
+  alone, which is why it is flagged for review and not matched.
 
-Amounts that differ are **never** candidates, regardless of how close
-they are or how similar the descriptions are.
+A row with two or more candidates is **not** paired by the free core.
+It goes to the difference lists, and its `note` column lists the
+possible partners' row numbers (e.g. `possible partners: book rows 2,
+3`). Reason: with only the amount and the date to go on, choosing one
+partner over another would be a guess.
 
-### 5.3 Assignment
+### 5.3 Description evidence (paid)
 
-1. Build all candidate pairs.
-2. Rank candidates by: R1 before R2; then more shared keywords; then
-   smaller `|offset|`; then earlier book date; then lower book row
-   number; then lower bank row number.
-3. Process bank rows in order of (date, amount_cents, source row). For
-   each, take the highest-ranked candidate whose book row is still free.
-4. If the bank row or the chosen book row had two or more candidates,
-   add `ambiguous — other candidates: book rows 12, 15` (or bank rows)
-   to the label.
+The paid version runs §5.2 first, unchanged, and then:
+
+1. **Annotates** every §5.2 pair with keyword evidence (§3.5):
+   `shared keyword: NETFLIX` or `no shared keyword`. The annotation never
+   removes or re-pairs a §5.2 pair.
+2. **Resolves ambiguous rows.** Rows left over from §5.2 because they
+   had two or more candidates are considered again. Only candidates with
+   at least one shared keyword are eligible.
+   - Rank eligible candidates by: more shared keywords; then smaller
+     `|offset|`; then earlier book date; then lower book row number;
+     then lower bank row number.
+   - Process bank rows in order of (date, amount_cents, source row). For
+     each, take the highest-ranked eligible candidate whose book row is
+     still free.
+   - Rule label: `needs review: description evidence`, plus the shared
+     keywords and `ambiguous — other candidates: book rows 12, 15` (or
+     bank rows).
+3. Rows that are still unpaired go to the difference lists with the
+   `possible partners` note from §5.2.
+
+A row with several candidates and no shared keyword with any of them is
+never paired, in either tier: there is nothing for a human to confirm
+except a coin toss.
 
 ### 5.4 What the user does with them
 
-- Each needs-review pair shows both sides in full, the signed date
-  offset, the evidence label, and an empty `decision` column (workpaper
-  export, P3) for `confirmed` / `rejected` / note.
+- Each needs-review pair shows both sides in full (dates, descriptions,
+  source rows), the amount, the signed date offset, and the rule label.
+- The paid workpaper export (P3) adds an empty `decision` column for
+  `confirmed` / `rejected` and a notes column.
 - The tool never changes the status on its own. Summary totals report
   needs-review pairs as their own category, not as matched.
 - Re-running the tool does not read back decisions in the first release.
@@ -218,8 +241,8 @@ they are or how similar the descriptions are.
 - Every valid row not in an exact pair and not in a needs-review pair is
   listed in `In bank not in books` or `In books not in bank`.
 - Rows are listed in (date, amount, source row) order with their original
-  description, source row number, and a `note` column (empty unless §5.2
-  or FM-4 adds a note).
+  description, source row number, and a `note` column (empty unless §5.2,
+  §5.3 or FM-4 adds a note).
 - The tool does **not** classify differences (e.g. "bank fee", "deposit
   in transit"), does not suggest adjusting entries, and does not send
   them to AI. Classification is the accountant's job.
@@ -260,6 +283,12 @@ Across sides:
 7. `sum(matched bank) = sum(matched books)` and
    `sum(needs-review bank) = sum(needs-review books)`.
 
+Across tiers (checked by acceptance tests, not at run time):
+
+8. On the same input and tolerance, every exact pair and every
+   date-tolerance pair the free core produces is produced, with the same
+   two rows, by the paid version.
+
 The `Totals` sheet shows each check and its result.
 
 ### 8.1 Balance proof (workpaper, P3)
@@ -289,7 +318,7 @@ engineering rewrite closes them.
 | No handling of duplicate (date, amount) groups beyond first-come-first-served | §4.2 |
 | No input validation; any parse problem becomes a crash or a silent mis-read | §3 |
 | No integrity check | §8 |
-| Fuzzy step requires a shared keyword (R2 missing) and does not flag ambiguity | §5.2, §5.3 |
+| Needs-review step requires a shared keyword, so date-only pairs are missed, and it pairs ambiguous rows greedily without flagging them | §5.2, §5.3 |
 | Output overwrites any existing file of the same name | product-spec §8 |
 
 ## 10. Edge cases
@@ -303,8 +332,9 @@ engineering rewrite closes them.
 | EC-05 | Bank deposit net of a card fee (995.00) vs. book receipt (1,000.00) | No match; both in differences |
 | EC-06 | Book entry dated 31 Dec, bank posts 2 Jan, single-month run | Book row in `In books not in bank` (outstanding item); correct reconciliation behaviour |
 | EC-07 | Same transaction, date off by 4 days, `T = 3` | Not a candidate; both in differences |
-| EC-08 | Date off by 2 days, two book rows with same amount within tolerance, one shares a keyword | R1 pair with the keyword row, labelled ambiguous; other book row to differences |
-| EC-09 | Date off by 1 day, two book rows with same amount, neither shares a keyword | No pair (§5.2); all to differences with possible-partner note |
+| EC-08 | Date off by 2 days, two book rows with same amount within tolerance, one shares a keyword | Free: no pair; all three rows to differences with `possible partners` notes. Paid: description-evidence pair with the keyword row, labelled ambiguous; other book row to differences |
+| EC-09 | Date off by 1 day, two book rows with same amount, neither shares a keyword | Both tiers: no pair; all to differences with `possible partners` notes |
+| EC-09a | Date off by 2 days, one bank row and one book row with that amount in range, no shared text | Both tiers: needs-review pair (date tolerance); paid annotates `no shared keyword` |
 | EC-10 | Amount stored as `86.43000000000001` in Excel | Read as 8643 cents; matches `86.43` |
 | EC-11 | Amount `86.435` | Error: more than 2 decimal places |
 | EC-12 | Amount text `(75.00)` | −7500 cents |

@@ -16,7 +16,7 @@ with a qualified adviser before launch.
 
 A local tool that compares two lists of transactions — a bank statement
 export and a book (ledger) export — and sorts every row into matched,
-needs review (paid), or differences. It reads data. It does not create,
+needs review, or differences. It reads data. It does not create,
 change, or delete financial records.
 
 > **Exact matching is done by deterministic code — no AI guessing with your numbers. AI only explains the fuzzy items.**

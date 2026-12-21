@@ -135,11 +135,12 @@ Books:
 ### Fixture P — performance (generated)
 
 10,000 bank rows and 10,000 book rows for one month; 9,000 exact pairs,
-500 pairs with the same amount and a 1–3 day offset, 500 unpaired rows
+500 pairs with the same amount and a 1–3 day offset (each row with
+exactly one same-amount partner within ±3 days), 500 unpaired rows
 per side; amounts between −5,000.00 and 5,000.00 with two decimals;
 descriptions of 10–40 characters. Engineering provides a generator
 script with a fixed random seed in `tests/` and states the expected
-counts it produces.
+counts it produces for each tier.
 
 ---
 
@@ -158,7 +159,7 @@ counts it produces.
 | ID | Tier | Steps | Expected |
 |---|---|---|---|
 | AT-EX-01 | FREE | Run free core on Fixture A. | `Matched` has **6** rows: bank rows 2, 3, 4, 6, 9, 10 paired with book rows 2, 3, 4, 6, 9, 11 respectively. Each pair has equal date and equal amount. Sum of matched amounts = **2,475.07** on each side. |
-| AT-EX-02 | FREE | Same run as AT-EX-01. | No pair is made between bank row 5 (NETFLIX.COM, 12-05) and book row 5 (12-04), nor between bank row 8 and book row 8 (dates differ). |
+| AT-EX-02 | FREE | Same run as AT-EX-01. | `Matched` does not contain bank row 5 (NETFLIX.COM, 12-05) ↔ book row 5 (12-04), nor bank row 8 ↔ book row 8: their dates differ, so they are not exact matches (see AT-NR-01). |
 | AT-EX-03 | FREE | Run free core on Fixture B. | `Matched` has **2** rows: bank row 2 ↔ book row 2, bank row 3 ↔ book row 3. Both labelled `exact (duplicate group of 3 bank / 2 book)`. |
 | AT-EX-04 | FREE | Reverse the order of data rows in `b-bank.xlsx` (keep header), run again. | Same 2 pairs by description text (STARBUCKS 123 ↔ Coffee with client; STARBUCKS 456 ↔ Team coffee); row numbers reflect the new positions; all `Totals` values unchanged. |
 | AT-EX-05 | FREE | Run Fixture A twice into two output files. | All cell values in all sheets identical between the two outputs. |
@@ -170,10 +171,10 @@ counts it produces.
 
 | ID | Tier | Steps | Expected |
 |---|---|---|---|
-| AT-DIF-01 | FREE | Run free core on Fixture A. | `In bank not in books`: bank rows 5, 7, 8, 11 (sum **2,250.01**). `In books not in bank`: book rows 5, 7, 8, 10 (sum **3,044.01**). |
+| AT-DIF-01 | FREE | Run free core on Fixture A (default tolerance 3). | `In bank not in books`: bank rows 7, 11 (sum **−204.00**). `In books not in bank`: book rows 7, 10 (sum **590.00**). |
 | AT-DIF-02 | FREE | Run free core on Fixture B. | `In bank not in books`: rows 4 (UBER TRIP), 5 (−42.00), 6 (+42.00). The charge and refund are not paired or netted. `In books not in bank` is empty. |
 | AT-DIF-03 | FREE | Inspect any difference row. | Shows original date, original description text unchanged, amount, source row number. No category, no suggested journal entry, no AI text. |
-| AT-DIF-04 | FREE | Run free core on Fixture D. | No pairs at all (no bank row has the same date **and** amount as a book row); all 5 bank rows and all 7 book rows are differences. |
+| AT-DIF-04 | FREE | Run free core on Fixture D (default tolerance 3). | `Matched` is empty (no bank row has the same date **and** amount as a book row). `In bank not in books`: bank rows 2, 3, 5, 6. `In books not in bank`: book rows 2, 3, 4, 5, 7, 8. |
 
 ## 4. Input validation (F3)
 
@@ -194,7 +195,7 @@ counts it produces.
 
 | ID | Tier | Steps | Expected |
 |---|---|---|---|
-| AT-INT-01 | FREE | Run Fixture A; open `Totals`. | Bank: 10 rows / 4,725.08 = matched 6 / 2,475.07 + differences 4 / 2,250.01. Books: 10 rows / 5,519.08 = matched 6 / 2,475.07 + differences 4 / 3,044.01. All checks show `OK`. |
+| AT-INT-01 | FREE | Run Fixture A; open `Totals`. | Bank: 10 rows / 4,725.08 = matched 6 / 2,475.07 + needs review 2 / 2,454.01 + differences 2 / −204.00. Books: 10 rows / 5,519.08 = matched 6 / 2,475.07 + needs review 2 / 2,454.01 + differences 2 / 590.00. All checks show `OK`. |
 | AT-INT-02 | FREE | For any fixture, count rows across all output sheets per side. | Every data row of each input file appears exactly once (in one category, in `Input issues`, or in the blank-rows count). |
 | AT-INT-03 | FREE | `Totals` shows both input file names and the min/max date per side. | Present. |
 | AT-INT-04 | FREE | Run Fixture A with `a-bank.xlsx` and `e-book.xlsx`. | Run completes; a warning says the book sign convention appears reversed. The tool does **not** flip any sign; amounts in output equal the input amounts. |
@@ -203,24 +204,34 @@ counts it produces.
 
 | ID | Tier | Steps | Expected |
 |---|---|---|---|
-| AT-FREE-01 | FREE | Run the free core on Fixture A. | Output contains no `Needs review` sheet and no AI column. |
+| AT-FREE-01 | FREE | Run the free core on Fixtures A and D. | `Needs review` contains only rows labelled `needs review: date tolerance`. No keyword-evidence text, no `needs review: description evidence` rows, no AI column. |
 | AT-FREE-02 | FREE | Run the free core on Fixture P. | Completes with no row limit, watermark, or upgrade prompt that blocks the result. |
 | AT-PRIV-01 | FREE | Disconnect the computer from the network (Wi-Fi off, cable out). Run Fixture A. | Run completes with the same output as AT-EX-01. |
 | AT-PRIV-02 | FREE | Search the free core's source code for network libraries or URLs used at runtime. | None, other than in documentation or comments. |
 | AT-PRIV-03 | PAID | Run the paid version on Fixture A with AI explanations off (default) and the network monitored (e.g. a firewall log or the operating system's network activity view). | No outbound connection is made by the tool. |
 
-## 7. Needs review (P1)
+## 7. Needs review (F8 free, P1 paid)
+
+Free core — date tolerance only:
 
 | ID | Tier | Steps | Expected |
 |---|---|---|---|
-| AT-NR-01 | PAID | Run paid version on Fixture A with default tolerance (3 days). | `Matched`: same 6 as AT-EX-01. `Needs review`: **2** pairs — bank row 5 ↔ book row 5 (offset **+1** day, shared keyword NETFLIX) and bank row 8 ↔ book row 8 (offset **−1** day, shared keywords include CLIENT and 102). Differences: bank rows 7, 11 (sum **−204.00**); book rows 7, 10 (sum **590.00**). |
-| AT-NR-02 | PAID | Same run; open `Totals`. | Needs-review pairs are a separate category with their own count (2) and sum (2,454.01 each side). They are **not** included in the matched count or sum. |
-| AT-NR-03 | PAID | Run paid version on Fixture D, tolerance 3. | Bank 2 ↔ book 2: R1, offset +2, shared keywords ACME, SUPPLY, labelled ambiguous with other candidate book row 3. Bank 4 ↔ book 6: R2 (no shared keyword), offset +2. Book row 3 is a difference. |
-| AT-NR-04 | PAID | Same run as AT-NR-03. | Bank row 3 (CHECK 1047) is **not** paired; it and book rows 4 and 5 are differences, and their `note` columns list each other's row numbers as possible partners. |
-| AT-NR-05 | PAID | Same run as AT-NR-03. | Bank row 5 (GUSTO PAYROLL, 12-28) and book row 7 (12-24, offset 4) are differences. Bank row 6 (995.00) and book row 8 (1,000.00) are differences — amounts differ, so never a candidate. |
-| AT-NR-06 | PAID | Re-run Fixture D with tolerance 4. | Bank row 5 ↔ book row 7 now appears in `Needs review` (R1, offset +4). Nothing else changes. |
-| AT-NR-07 | PAID | Re-run Fixture A with tolerance 0. | No `Needs review` pairs; `Matched` and both difference sheets equal the free core's results in AT-EX-01 / AT-DIF-01. |
-| AT-NR-08 | PAID | Inspect every needs-review row. | Has both dates, signed offset, both descriptions, amount, evidence label, and an empty `decision` column. No needs-review pair is ever placed in `Matched`. |
+| AT-NR-01 | FREE | Run free core on Fixture A with default tolerance (3 days). | `Matched`: same 6 as AT-EX-01. `Needs review`: **2** pairs, both labelled `needs review: date tolerance` — bank row 5 ↔ book row 5 (offset **+1** day) and bank row 8 ↔ book row 8 (offset **−1** day). Differences as in AT-DIF-01. |
+| AT-NR-02 | FREE | Same run; open `Totals`. | Needs-review pairs are a separate category with their own count (2) and sum (2,454.01 each side). They are **not** included in the matched count or sum. |
+| AT-NR-03 | FREE | Run free core on Fixture D, tolerance 3. | `Needs review`: exactly **1** pair, bank row 4 ↔ book row 6 (offset **+2**). Bank row 2 is not paired (two candidates): its `note` says `possible partners: book rows 2, 3`, and book rows 2 and 3 each note bank row 2. Bank row 3 is not paired: its `note` lists book rows 4, 5, and each of those notes bank row 3. |
+| AT-NR-04 | FREE | Same run as AT-NR-03. | Bank row 5 (GUSTO PAYROLL, 12-28) and book row 7 (12-24, offset 4) are differences. Bank row 6 (995.00) and book row 8 (1,000.00) are differences — amounts differ, so never a candidate. |
+| AT-NR-05 | FREE | Re-run Fixture D with tolerance 4. | Bank row 5 ↔ book row 7 now appears in `Needs review` (offset **+4**). Nothing else changes. |
+| AT-NR-06 | FREE | Re-run Fixture A with tolerance 0. | `Needs review` is empty. Differences: bank rows 5, 7, 8, 11 (sum **2,250.01**); book rows 5, 7, 8, 10 (sum **3,044.01**). `Matched` unchanged. |
+| AT-NR-07 | FREE | Inspect every needs-review row. | Has both dates, the signed offset, both descriptions, the amount, both source rows, and the rule label. No needs-review pair is ever placed in `Matched`. |
+
+Paid version — description evidence on top:
+
+| ID | Tier | Steps | Expected |
+|---|---|---|---|
+| AT-NR-08 | PAID | Run paid version on Fixture A, tolerance 3. | Same 6 matched and the same 2 needs-review pairs as AT-NR-01, now annotated: bank 5 ↔ book 5 `shared keyword: NETFLIX`; bank 8 ↔ book 8 shared keywords including CLIENT and 102. Differences as in AT-DIF-01. |
+| AT-NR-09 | PAID | Run paid version on Fixture D, tolerance 3. | `Needs review`: **2** pairs — bank 4 ↔ book 6 (`needs review: date tolerance`, `no shared keyword`, offset +2) and bank 2 ↔ book 2 (`needs review: description evidence`, shared keywords ACME, SUPPLY, offset +2, `ambiguous — other candidates: book rows 3`). Book row 3 is a difference. Bank row 3 is still not paired (no shared keyword with book rows 4 or 5), with the same notes as AT-NR-03. |
+| AT-NR-10 | PAID | Run paid version on Fixture D with tolerance 4. | As AT-NR-09, plus bank 5 ↔ book 7 (`needs review: date tolerance`, shared keywords GUSTO, PAYROLL, offset +4). |
+| AT-NR-11 | PAID | For Fixtures A, B and D at tolerances 0, 3 and 4, compare free and paid outputs. | Every exact pair and every date-tolerance pair in the free output appears in the paid output with the same two rows (matching-rules §8, invariant 8). The paid output only adds pairs and annotations. |
 
 ## 8. Batch processing (P2)
 
@@ -252,15 +263,15 @@ by engineering.
 | AT-AI-01 | PAID | Run with no AI setting and no API key. | No AI column, no outbound connection (see AT-PRIV-03). |
 | AT-AI-02 | PAID | Run Fixture A with AI on, then off. | All sheets identical apart from the `ai_explanation` column. |
 | AT-AI-03 | PAID | Run the AI dry-run on Fixture A. | Prints exactly 2 payloads (one per needs-review pair). Each contains only both dates, both descriptions, the amount, and the evidence label. No file names, other rows, balances, or account numbers. |
-| AT-AI-04 | PAID | Run with AI on and an invalid API key. | Run completes; `ai_explanation` says the explanation is unavailable; all matching results identical to AT-NR-01. |
+| AT-AI-04 | PAID | Run with AI on and an invalid API key. | Run completes; `ai_explanation` says the explanation is unavailable; all matching results identical to AT-NR-08. |
 | AT-AI-05 | PAID | Inspect the AI column header and any AI text. | Labelled "AI explanation — not verified". AI text never appears in `Matched`, difference sheets, or `Totals`. |
 
 ## 11. Performance
 
 | ID | Tier | Steps | Expected |
 |---|---|---|---|
-| AT-PERF-01 | FREE | Run free core on Fixture P on a laptop no more than 5 years old. | Completes in under **60 seconds**; counts equal the generator's stated expected counts for exact matching. |
-| AT-PERF-02 | PAID | Run paid version on Fixture P. | Completes in under **120 seconds**; needs-review count equals the generator's stated count. |
+| AT-PERF-01 | FREE | Run free core on Fixture P on a laptop no more than 5 years old. | Completes in under **60 seconds**; matched and needs-review counts equal the generator's stated free-tier counts. |
+| AT-PERF-02 | PAID | Run paid version on Fixture P. | Completes in under **120 seconds**; needs-review count equals the generator's stated paid-tier count. |
 
 ## 12. Language and compliance
 
