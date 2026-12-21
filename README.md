@@ -16,7 +16,8 @@ example before installing anything.
 Install [Python 3.11 or newer](https://www.python.org/downloads/). Download
 the repository with **Code → Download ZIP**, extract it, and open a terminal
 in the folder that contains this README and the `tool` directory.
-The older `reconcile-demo-free.zip` inside the repository is a separate demo.
+The [free demo ZIP](./reconcile-demo-free.zip?raw=true) includes the v1
+tool, synthetic bank and book workbooks, and the expected Excel report.
 
 ### Windows (PowerShell)
 
