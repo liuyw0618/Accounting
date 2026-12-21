@@ -4,6 +4,10 @@ Compare a bank statement with your books for one account. The free v1 core
 reads two Excel files and writes a four-sheet report on your computer.
 It runs offline after installation. It has no accounts, telemetry or uploads.
 
+**Exact matching is done by deterministic code — no AI guessing with your numbers. AI only explains the fuzzy items.**
+
+The free core runs without AI or API keys. AI explanations are planned for a future release.
+
 [Open the expected report](examples/expected.xlsx) to see the synthetic
 example before installing anything.
 
@@ -74,7 +78,7 @@ The tool rejects either input as the output path.
 | --- | --- |
 | Summary | Check the row count and signed amount for each side and status. Each source row counts once. |
 | Matched | Same date and signed amount. Identical keys pair one-to-one in original row order. |
-| Needs review | After exact matching, equal amounts 1–3 calendar days apart in either direction are candidates. Compare the descriptions and source row numbers before deciding. |
+| Needs review | **Included in the free core.** After exact matching, the tool flags equal amounts 1–3 calendar days apart in either direction. Compare the descriptions and source row numbers before deciding. |
 | Differences | Filter by **Bank only** or **Books only** to find entries with neither an exact match nor a review candidate. |
 
 The core uses decimal amounts and calendar dates. Descriptions are displayed
@@ -95,14 +99,14 @@ On macOS or Linux, run `.venv/bin/python -m unittest discover -s tests -v`.
 The tests compare the generated report with the expected workbook and
 check date boundaries, duplicates, invalid rows and file protection.
 
-## Paid edition preview — US$19
+## Paid edition pre-sale preview — US$19
 
-The proposed feature list is provisional. [Interface definitions](tool/extensions.py)
-reserve space for fuzzy description matching, multi-account batch processing
-and workpaper export. These features are planned. The free core includes
-the date-window review flags and the four-sheet Excel report.
+**Delivery date to be confirmed.** Pre-orders are not yet open.
 
-**Exact matching is done by deterministic code — no AI guessing with your numbers. AI only explains the fuzzy items.**
+### Planned paid features
 
-The AI statement describes the planned scope. The v1 core runs entirely
-without AI or API keys.
+- Fuzzy matching based on similar transaction descriptions
+- Batch reconciliation across multiple accounts
+- Workpaper export
+
+The repository includes [interface definitions](tool/extensions.py) for these planned features.
