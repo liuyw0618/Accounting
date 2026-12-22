@@ -1,12 +1,13 @@
 # Bank Reconciliation Tool
 
-Compare a bank statement with your books for one account. The free v1 core
-reads two Excel files and writes a four-sheet report on your computer.
+Compare a bank statement with your books for one account. The core tool
+is free and open source under the [MIT License](LICENSE). It reads two
+Excel files and writes a four-sheet report on your computer.
 It runs offline after installation. It has no accounts, telemetry or uploads.
 
-**Exact matching is done by deterministic code — no AI guessing with your numbers. AI only explains the fuzzy items.**
+**exact matching by deterministic code — no AI guessing with your numbers**
 
-The free core runs without AI or API keys. AI explanations are planned for a future release.
+The core runs without AI or API keys.
 
 [Open the expected report](examples/expected.xlsx) to see the synthetic
 example before installing anything.
@@ -100,14 +101,10 @@ On macOS or Linux, run `.venv/bin/python -m unittest discover -s tests -v`.
 The tests compare the generated report with the expected workbook and
 check date boundaries, duplicates, invalid rows and file protection.
 
-## Paid edition pre-sale preview — US$19
+## Roadmap
 
-**Delivery date to be confirmed.** Pre-orders are not yet open.
+These advanced features are planned and have yet to be released.
 
-### Planned paid features
-
-- Fuzzy matching based on similar transaction descriptions
+- Description-based fuzzy matching
 - Batch reconciliation across multiple accounts
 - Workpaper export
-
-The repository includes [interface definitions](tool/extensions.py) for these planned features.
