@@ -1,4 +1,4 @@
-"""Reserved interfaces for the proposed paid edition."""
+"""Reserved interfaces for planned advanced features."""
 
 from pathlib import Path
 from typing import Protocol
